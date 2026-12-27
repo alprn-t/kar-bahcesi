@@ -634,7 +634,7 @@ function status(){
   if(stale){$('status').textContent='Yeni sürüm var';$('call').textContent='Yenile';return}
   $('status').textContent=n?`${n+(joined?1:0)} kişi aynı karda`:online?'Şu an yalnızsın':room===undefined?'Online bağlantı kurulamadı':'Bağlanıyor…';
 }
-let boardDue=true,boardAt=0,boardKey='';
+let boardDue=true,boardAt=-999,boardKey=null;
 function board(){boardDue=true;names()}
 function paintBoard(){
   if(!boardDue||performance.now()-boardAt<330)return;boardDue=false;boardAt=performance.now();
