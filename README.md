@@ -20,8 +20,9 @@ Adını yazan herkes aynı bahçede buluşur, hesap gerekmez. Canlı sohbet vard
 
 Kardan ev büyük kar topları getirilerek yapılır; içinde XOX, Dörtlü ve Hafıza oynanır. Ev, sahibinin tarayıcısında saklanır.
 Kayarken gittiğin yöne basmak hızlandırır, ters yön frenler; havada Zıpla takla attırır. Pist süresi tarayıcında saklanır.
-Zirvede sucuk ekmek, semaverde çay ve sahlep, bank ve ZİRVE yazısı vardır. Ateş başında ve zirvedeki bankta gitar, bağlama, kemençe, ney ve davul çalınır; birlikte çalanlar aynı ezgiyi paylaşır.
-Buzda yakındaki oyuncu ittirilebilir. En sağdaki ormanın derininde herkesin ortak gördüğü bir ayı uyanır. Canı, yanındaki oyuncu sayısına göre artar; yakınındakileri ittirir, yoruldukça daha uzağa iter. Hep birlikte kartopu atılınca gider, 10 saniye dinlenip döner. Büyük top daha çok yorar.
+Zirvede sucuk ekmek, semaverde çay ve sahlep, bank ve ZİRVE yazısı vardır. Ateş başında ve zirvedeki bankta gitar, bağlama, kemençe, ney ve davul çalınır; her çalgının kendi şarkısı vardır. Aynı anda bir kişi çalar, diğerleri sıra bekler. İsteyen kendi kaydını seçebilir; kayıt yalnız kendi cihazında kalır.
+Zirvenin solunda beş yöresel lokanta vardır (Erzurum, Trabzon, Gaziantep, Kayseri, İzmir): masaya oturulur, menüden yemek seçilir. Horon meydanında birlikte horon tepilir, beş dakikada bir şov olur.
+Buzda yakındaki oyuncu ittirilebilir. En sağdaki ormanın derininde herkesin ortak gördüğü bir ayı uyanır. Altı kişilik gücü vardır ve zamanla iyileşir; şaha kalkıp saldırır (üstünden zıplanır), yakınındakileri ittirir, yoruldukça daha uzağa iter. Hep birlikte kartopu atılınca gider, 10 saniye dinlenip döner. Büyük top daha çok yorar.
 Ev sahibi evini ışık, halı ve sobayla süsler.
 Gündüz ve gece Türkiye saatine göre değişir.
 
