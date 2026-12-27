@@ -11,7 +11,7 @@ html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--deep);color:var(--snow);font:500 16px/1.35 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden}
 header,footer{display:flex;align-items:center;gap:8px 14px;padding:8px 16px;flex-wrap:wrap}
 h1{font-size:28px;font-weight:800;line-height:1.05;margin:0}
-#status{flex:1 1 180px;font-size:15px}
+#status{flex:1 1 100px;font-size:15px}
 #stage{position:relative;flex:1;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
 canvas:focus-visible{outline:3px solid #fff;outline-offset:-3px}
@@ -25,6 +25,7 @@ canvas:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 #toast.on{opacity:1}
 button,input{font:700 16px/1 "Baloo 2","Trebuchet MS",sans-serif;height:44px;border-radius:14px;border:0;color:var(--snow);background:#24606e;padding:0 16px}
 button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
 button:hover{background:#2f7686}button:active{transform:translateY(2px)}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #throw{background:var(--red)}#throw:hover{background:#e5434f}
@@ -36,7 +37,7 @@ footer{flex-direction:column;flex-wrap:nowrap;padding-block:12px}#play,#opts{dis
 @media(max-width:600px){header,footer{padding:8px 12px;gap:8px}h1{font-size:24px}#play,#opts{gap:8px}#throw{min-width:0}#play{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}#left,#right{width:auto}#throw,#jump,#ball{grid-column:span 2}#throw{order:1}#jump{order:2}#ball{order:3;min-width:0}#opts{width:100%}#opts button{padding:0 9px;font-size:15px}input{flex:1;width:80px;padding:0 10px}#men,#board{font-size:14px;padding:6px 10px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
-<header><h1>Kar bahçesi</h1><div id="status" role="status">Bağlanıyor…</div><claude-people></claude-people><claude-share></claude-share></header>
+<header><h1>Kar bahçesi</h1><div id="status" role="status">Bağlanıyor…</div><button id="call" hidden>Davet et</button><claude-people></claude-people><claude-share></claude-share></header>
 <div id="stage">
 <canvas id="c" tabindex="0" aria-label="Kar bahçesi. A ve D ile yürü, W ile zıpla, F ile kartopu at, E ile top yuvarla, it ya da üst üste koy. Tıklayarak nişan alabilir, yerdeki karı sürükleyebilirsin."></canvas>
 <div id="men">Kardan adam: <b id="menN">0</b></div>
@@ -231,8 +232,24 @@ function board(){
   $('board').replaceChildren(...rows.slice(0,6).map(r=>{const l=document.createElement('li'),i=document.createElement('i'),s=document.createElement('span'),b=document.createElement('b');i.style.background=r.c;s.textContent=r.n;b.textContent=r.s;l.append(i,s,b);return l}));
   $('menN').textContent=live().filter(i=>i.r.length===3).length;status();
 }
+// Outside claude.ai: browsers connect straight to each other, no sign-in. Same calls as claude's room.
+async function direct(){
+  const{joinRoom}=await import('./trystero.js');
+  const net=joinRoom({appId:'alprn-t/kar-bahcesi',identity:'none'},'bahce'),self=(await net.getSelf()).peerId;
+  const act=net.makeAction('p'),all=new Map();let mine={},cb=()=>{};
+  const mk=(id,d)=>({peer:id,sameTab:id===self,kind:'viewer',presence:d});all.set(self,mk(self,mine));
+  const tell=(joined,updated,left)=>cb({peers:[...all.values()],joined,updated,left});
+  const open=()=>Object.keys(net.getPeers()).length>0;
+  net.onPeerJoin(({peerId})=>{act.send(mine,{target:peerId}).catch(()=>{})});
+  act.onMessage((d,{peerId})=>{if(!d||typeof d!=='object')return;const had=all.has(peerId),p=mk(peerId,d);all.set(peerId,p);had?tell([],[p],[]):tell([p],[],[])});
+  net.onPeerLeave(({peerId})=>{const p=all.get(peerId);if(all.delete(peerId))tell([],[],[p])});
+  addEventListener('pagehide',()=>net.leave());
+  $('call').hidden=false;
+  return{presence:async d=>{mine={...mine,...d};all.set(self,mk(self,mine));if(open())await act.send(mine)},onPeers:f=>{cb=f;tell([...all.values()],[],[])},onConnection:f=>f(true)};
+}
+$('call').addEventListener('click',async()=>{const u=location.href.split('#')[0];try{await navigator.clipboard.writeText(u);say('Bağlantı kopyalandı, arkadaşına gönder')}catch{say(u)}});
 async function connect(){
-  let r=null;try{r=await window.claude?.use?.('room')}catch{}
+  let r=null;try{r=window.claude?.use?await window.claude.use('room'):/^http/.test(location.protocol)?await direct():null}catch{}
   if(!r){room=undefined;status();return}
   room=r;
   const dead=()=>{room=undefined;online=false;others.clear();board()};
