@@ -151,12 +151,12 @@ const carve=new Float32Array((W-X0)/8+2), keys={}, aim={x:1200,y:500};
 const RESORTS=['Uludağ','Palandöken','Erciyes','Sarıkamış','Kartepe','Ilgaz','Davraz','Kartalkaya','Saklıkent','Ergan','Hesarek','Bozdağ','Zigana','Elmadağ','Yıldız Dağı','Keltepe','Ladik Akdağ','Çambaşı','Salda','Konaklı'];
 function title(){const t=RESORTS[Math.floor(Date.now()/60000)%RESORTS.length];if($('title').textContent!==t)$('title').textContent=document.title=t}
 title();setInterval(title,1000);
-const VER=6;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
+const VER=7;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
 let vw=800,vh=600,sc=1,cam=0,camY=0,dpr=1;
 
 // ---- shared snow: newest version of each ball stack wins
 const live=()=>[...items.values()].filter(i=>i.r.length);
-function put(id,x,r){const o=items.get(id);items.set(id,{id,v:Math.max(Date.now(),(o?.v||0)+1),x:R(x),r:r.map(R),fall:0});dirty=true;prune()}
+function put(id,x,r){ownNews=Date.now();const o=items.get(id);items.set(id,{id,v:Math.max(Date.now(),(o?.v||0)+1),x:R(x),r:r.map(R),fall:0});dirty=true;prune()}
 function prune(){const dead=[...items.values()].filter(i=>!i.r.length).sort((a,b)=>a.v-b.v);while(dead.length>14)items.delete(dead.shift().id)}
 function merge(w,old){
   if(!Array.isArray(w))return;
@@ -206,10 +206,10 @@ function mergeHomes(e){
   }
 }
 function freePlot(x){let b=-1;for(let i=0;i<PLOTS;i++)if(!homes.has(i)&&(b<0||Math.abs(plotX(i)-x)<Math.abs(plotX(b)-x)))b=i;return b}
-function claim(i,blocks=0,k=0,f=0){const t=Date.now();homes.delete(i);setHome({i,o:myId,n:me.n,c:me.c%8,b:blocks,k,v:t,t,f})}
+function claim(i,blocks=0,k=0,f=0){const t=ownNews=Date.now();homes.delete(i);setHome({i,o:myId,n:me.n,c:me.c%8,b:blocks,k,v:t,t,f})}
 function finished(h){for(let i=0;i<5;i++)puff(plotX(h.i)-90+i*45,ground(plotX(h.i))-60-30*(i%2),12);if(Math.abs(me.x-plotX(h.i))<900){tone([523,659,784,1047]);say(h.o===myId?'Evin hazır, içeri gir!':h.n+' evini bitirdi!')}}
 function addSnow(h,r){
-  const n=clamp(R(r/13),1,6),was=h.b;h.b=Math.min(BLOCKS,h.b+n);dirty=true;keep();thud(.35,420);puff(plotX(h.i),ground(plotX(h.i))-40,14);
+  ownNews=Date.now();  const n=clamp(R(r/13),1,6),was=h.b;h.b=Math.min(BLOCKS,h.b+n);dirty=true;keep();thud(.35,420);puff(plotX(h.i),ground(plotX(h.i))-40,14);
   if(h.b>=BLOCKS&&was<BLOCKS)finished(h);else say(`${h.b-was} blok eklendi, ${BLOCKS-h.b} kaldı`);
 }
 const site=x=>{const h=homes.get(plotAt(x));return h&&!done(h)?h:null}; // a house still being built here
@@ -275,7 +275,7 @@ setInterval(()=>{
 let inAt=0,deco=false;
 const DECO=[['Işık',['Yok','Sıcak','Renkli','Mavi'],0,3],['Halı',['Düz','Çizgili','Kilim','Yıldızlı'],2,3],['Soba',['Yok','Var'],4,1]],look=(h,j)=>(h.f|0)>>DECO[j][2]&DECO[j][3];
 $('deco').innerHTML=DECO.map((_,j)=>`<button type="button" data-j="${j}"></button>`).join('')+'<button type="button" data-j="-1">Bitti</button>';
-$('deco').addEventListener('click',e=>{const b=e.target.closest('button'),h=homes.get(me.in);if(!b||h?.o!==myId)return;audio();const j=+b.dataset.j;if(j<0)deco=false;else{const[,n,q,m]=DECO[j];h.f=(h.f|0)&~(m<<q)|(look(h,j)+1)%n.length<<q;h.v=Math.max(Date.now(),h.v+1);dirty=true;keep();tone([587,784])}paintRoom()});
+$('deco').addEventListener('click',e=>{const b=e.target.closest('button'),h=homes.get(me.in);if(!b||h?.o!==myId)return;audio();const j=+b.dataset.j;if(j<0)deco=false;else{const[,n,q,m]=DECO[j];h.f=(h.f|0)&~(m<<q)|(look(h,j)+1)%n.length<<q;h.v=Math.max(Date.now(),h.v+1);ownNews=Date.now();dirty=true;keep();tone([587,784])}paintRoom()});
 function enter(i){me.in=i;deco=false;me.x=plotX(i);me.vx=0;off();gm=null;roomKey='';inAt=now;dirty=true;tone([392,523]);$('stage').classList.add('in');$('room').hidden=false;paintRoom();say(homes.get(i).o===myId?'Evine hoş geldin':'Ev sahibi: '+homes.get(i).n)}
 function leave(){me.in=-1;gm=null;dirty=true;$('stage').classList.remove('in');$('room').hidden=true;cv.focus({preventScroll:true})}
 function paintRoom(){
@@ -301,7 +301,7 @@ function paintRoom(){
   });
   if(foc>=0)G.children[foc]?.focus();
 }
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;audio();if(b.id==='lock'){const h=homes.get(me.in);if(h?.o===myId){h.k=h.k?0:1;h.v=Date.now();dirty=true;keep();paintRoom();say(h.k?'Yeni kimse giremez':'Herkes girebilir')}}else newGame(b.dataset.g)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;audio();if(b.id==='lock'){const h=homes.get(me.in);if(h?.o===myId){h.k=h.k?0:1;h.v=ownNews=Date.now();dirty=true;keep();paintRoom();say(h.k?'Yeni kimse giremez':'Herkes girebilir')}}else newGame(b.dataset.g)});
 $('again').addEventListener('click',()=>{audio();newGame(gm?.k||'x')});
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)play([...$('grid').children].indexOf(b))});
 $('home').addEventListener('click',()=>{
@@ -624,7 +624,7 @@ function peer(p){
   {const f=num(d.ph,0,9e15,0);if(f>(o.ph??f)&&Math.abs(o.x-me.x)<900){cheese={x:o.x,end:now+2.6};say((o.n||'Oyuncu')+' fotoğraf çekiyor, gülümse!')}o.ph=f}
   const gid=num(d.g,0,9e15,0);if(gid>o.g){o.g=gid;gust()}
   if(o.seen.size>400)o.seen=new Set([...o.seen].slice(-100));
-  if(d.v>=4){merge(d.w,d.v<6);mergeHomes(d.e)} // older pages know a smaller garden
+  if(d.v>=4){if(d.w!==o.lw)merge(o.lw=d.w,d.v<6);if(d.e!==o.le)mergeHomes(o.le=d.e)} // older pages know a smaller garden
   for(const q of Array.isArray(d.rl)?d.rl.slice(-3):[]){if(!Array.isArray(q)||typeof q[0]!=='string'||o.seen.has('r'+q[0]))continue;o.seen.add('r'+q[0]);const it=items.get(q[0]);
     if(!fresh&&it?.r.length===1)it.roll={x:num(q[1],X0+40,W-40),v:num(q[2],-2000,2000,0),r:num(q[3],8,MAXR,20),rot:0,n:0,N:num(q[4],0,1500,0)}}
   o.in=num(d.i,-1,PLOTS-1,-1)|0;o.gm=readGame(d.q);if(me.in>=0&&o.in===me.in&&o.gm&&(!gm||o.gm.v>gm.v)){gm=o.gm;paintRoom()}
@@ -635,9 +635,9 @@ function status(){
   $('status').textContent=n?`${n+(joined?1:0)} kişi aynı karda`:online?'Şu an yalnızsın':room===undefined?'Online bağlantı kurulamadı':'Bağlanıyor…';
 }
 let boardDue=true,boardAt=-999,boardKey=null;
-function board(){boardDue=true;names()}
+function board(){boardDue=true}
 function paintBoard(){
-  if(!boardDue||performance.now()-boardAt<330)return;boardDue=false;boardAt=performance.now();
+  if(!boardDue||performance.now()-boardAt<330)return;boardDue=false;boardAt=performance.now();names();
   const rows=[...(joined?[{n:(me.label||'Oyuncu')+' (sen)',c:HATS[me.c%8],s:me.s}]:[]),...[...others.values()].map(o=>({n:o.label||'Oyuncu',c:HATS[o.c],s:o.s}))];
   rows.sort((a,b)=>b.s-a.s);
   status();const key=rows.slice(0,8).map(q=>q.n+q.c+q.s).join('|');if(key===boardKey)return;boardKey=key;
@@ -646,7 +646,7 @@ function paintBoard(){
 // Outside claude.ai: everyone meets on one public topic of two MQTT relays (plain WebSocket, so any
 // network works and players never see each other's address). Same calls as claude's room.
 const RELAYS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],TOPIC='alprn-t/kar-bahcesi/'+(/^(localhost|127)/.test(location.hostname)?'dev':'v2')+'/';
-function relay(url,id,{up,got}){ // the small part of MQTT 3.1.1 this game needs
+function relay(url,id,{up,got,stale_}){ // the small part of MQTT 3.1.1 this game needs
   const te=new TextEncoder(),td=new TextDecoder(),str=t=>{const b=te.encode(t);return[b.length>>8,b.length&255,...b]};
   const pack=(h,body)=>{const l=[];let n=body.length;do{const d=n%128;n>>=7;l.push(n?d|128:d)}while(n);return new Uint8Array([h,...l,...body])};
   let ws,ready=false,buf=new Uint8Array(0),wait=1000,ping=0;
@@ -663,7 +663,7 @@ function relay(url,id,{up,got}){ // the small part of MQTT 3.1.1 this game needs
         if(type===2){if(body[1]){ws.close();return}ws.send(pack(0x82,[0,1,...str(TOPIC+'+'),0]))}
         else if(type===9){clearTimeout(slow);ready=true;wait=1000;ping=setInterval(()=>ws.readyState===1&&ws.send(new Uint8Array([0xC0,0])),20000);up()}
         else if(type===3&&n<6000){const t=body[0]*256+body[1],from=td.decode(body.subarray(2,2+t)).slice(TOPIC.length);
-          if(from!==id&&/^[a-z0-9]{6,16}$/.test(from))try{got(from,JSON.parse(td.decode(body.subarray(2+t))))}catch{}}
+          if(from!==id&&/^[a-z0-9]{6,16}$/.test(from))try{const raw=td.decode(body.subarray(2+t));if(!stale_(from,raw))got(from,JSON.parse(raw))}catch{}}
       }
     };
     ws.onclose=()=>{clearTimeout(slow);clearInterval(ping);ready=false;up();setTimeout(open,wait+Math.random()*500);wait=Math.min(15000,wait*2)};
@@ -679,16 +679,19 @@ function relays(){
     if(!m||typeof m!=='object')return;const e=seen.get(id)||{q:0,b:0};seen.set(id,e);
     if(m.bye){e.b=Date.now();setTimeout(()=>{if(e.b)gone(id)},900);return} // the other relay may still carry this player
     if(typeof m.q!=='number'||m.q<=e.q||!m.p||typeof m.p!=='object')return;e.q=m.q;e.t=Date.now();e.b=0;
-    const old=all.get(id);if(!old&&(!m.f||all.size>=40)){if(!m.f)full=0;return}
+    const old=all.get(id);if(!old&&(!m.f||all.size>=60)){if(!m.f)full=0;return}
     const p=mk(id,m.f?m.p:{...old.presence,...m.p});all.set(id,p);
     if(old)tell([],[p],[]);else{full=0;tell([p],[],[])} // greet a newcomer with everything
   };
   const up=()=>{full=0;const o=net.some(n=>n.ok());if(o!==was){was=o;con(o)}};
-  const net=RELAYS.map(u=>relay(u,self,{up,got}));
+  const stale_=(id,raw)=>{const m=/^\{"q":(\d+)/.exec(raw),e=seen.get(id);return!!m&&!!e&&+m[1]<=e.q};
+  const net=RELAYS.map(u=>relay(u,self,{up,got,stale_}));let sentAt=0,heavyAt=0;const jit=Math.random();
   const flush=()=>{ // changed fields only; all of them every 2 s
-    if(document.hidden||!('x' in mine))return;const now=Date.now(),f=now-full>2000,o={};let any=f;
-    for(const k in mine){const v=JSON.stringify(mine[k]);if(f||last[k]!==v){o[k]=mine[k];last[k]=v;any=true}}
-    if(f)full=now;if(any){seq=Math.max(seq+1,now);const m={q:seq,p:o};if(f)m.f=1;for(const n of net)n.send(m)}
+    // a crowd talks slower, repeats the garden and houses by turns, and sends small steps over one relay
+    if(document.hidden||!('x' in mine))return;const now=Date.now(),n=all.size,big=n>10;if(now-sentAt<(big?n>40?280:n>20?200:130:0))return;
+    const f=now-full>2000,o={},heavy=!big||ownNews>heavyAt||now-heavyAt>n*(200+100*jit);let any=f;
+    for(const k in mine){if(!heavy&&(k==='w'||k==='e'))continue;const v=JSON.stringify(mine[k]);if(f||last[k]!==v||big&&heavy&&(k==='w'||k==='e')){o[k]=mine[k];last[k]=v;any=true}}
+    if(f)full=now;if(any){sentAt=now;if(heavy)heavyAt=now;seq=Math.max(seq+1,now);const m={q:seq,p:o};if(f)m.f=1;const L=net.filter(q=>q.ok());for(const q of f||n<=16||heavy?L:L.slice(0,1))q.send(m)}
   };
   setInterval(flush,90);
   setInterval(()=>{const now=Date.now();for(const id of all.keys())if(id!==self&&now-(seen.get(id)?.t||0)>7000)gone(id);for(const[id,e]of seen)if(now-(e.t||now)>60000)seen.delete(id)},1000);
@@ -798,7 +801,7 @@ function step(dt){
   if(!riding())me.walk+=Math.abs(me.x-ox)*(onIce(me.x)?.016:.05);if(mv&&!riding()&&!me.air&&!onIce(me.x))mark(me.x,14,.5);
   if(Math.abs(me.x-ox)>.2||Math.abs(me.y-oy)>.2||me.froz>0||me.wasF)dirty=true;me.wasF=me.froz>0;
   // friends
-  for(const o of others.values()){const k=Math.min(1,dt*10);if(now-o.at<.35)o.tx=clamp(o.tx+o.vx*dt,X0+30,W-30);let dx=(o.tx-o.x)*k;const q=o.ride&&(o.ride===myPeer?me:others.get(o.ride));if(q)dx=seatOf(o.ride,q,o.id)-o.x;o.x+=dx;if(q)o.y=q.y;else if(o.l===3)o.y=cable(o.x)+HANG;else if(o.a)o.y+=(o.ty-o.y)*k;else o.y=ground(o.x)+8;if(o.l||q)dx=0;o.walk+=Math.abs(dx)*.05;o.arm=Math.max(0,o.arm-dt*3.5);o.froz=o.z===1?1:0;if(o.b){o.b.x+=(o.b.tx-o.b.x)*Math.min(1,dt*13);o.b.y+=(o.b.ty-o.b.y)*Math.min(1,dt*13)}if(o.b&&Math.abs(dx)>.3&&o.b.y+o.b.r>ground(o.b.x)-12)mark(o.b.x,o.b.r*.7,.6)}
+  for(const o of others.values()){const k=Math.min(1,dt*10);if(now-o.at<.6)o.tx=clamp(o.tx+o.vx*dt,X0+30,W-30);let dx=(o.tx-o.x)*k;const q=o.ride&&(o.ride===myPeer?me:others.get(o.ride));if(q)dx=seatOf(o.ride,q,o.id)-o.x;o.x+=dx;if(q)o.y=q.y;else if(o.l===3)o.y=cable(o.x)+HANG;else if(o.a)o.y+=(o.ty-o.y)*k;else o.y=ground(o.x)+8;if(o.l||q)dx=0;o.walk+=Math.abs(dx)*.05;o.arm=Math.max(0,o.arm-dt*3.5);o.froz=o.z===1?1:0;if(o.b){o.b.x+=(o.b.tx-o.b.x)*Math.min(1,dt*13);o.b.y+=(o.b.ty-o.b.y)*Math.min(1,dt*13)}if(o.b&&Math.abs(dx)>.3&&o.b.y+o.b.r>ground(o.b.x)-12)mark(o.b.x,o.b.r*.7,.6)}
   // snowballs
   const wall=walls();
   shots=shots.filter(s=>{
@@ -1168,12 +1171,12 @@ function draw(){
   if(n>.02)for(const h of homes.values())if(done(h)&&seen(plotX(h.i),1,200))glow(plotX(h.i),ground(plotX(h.i))-34,150,'255,206,120',.6*n);
   if(n>.02){for(const x of LAMPS)if(seen(x,1,220))glow(...lampAt(x),190,'255,206,120',.6*n);
     if(seen(TREE,1,760)){glow(TREE,ground(TREE)-190,330,'255,214,130',.38*n);for(const x of[6960,7560])for(const k of[-75,75])glow(x+k,ground(x)-58,120,'255,214,130',.5*n)}}
-  const cabs=[...(me.lift?[me]:[]),...[...others.values()].filter(o=>o.l===3)];for(const c of cabs)car(c.x,c.y,1,0);
+  const cabs=[...(me.lift?[me]:[]),...[...others.values()].filter(o=>o.l===3)];for(const c of cabs)if(seen(c.x,1,160))car(c.x,c.y,1,0);
   for(const p of[...others.values(),me])if(p.br&&seen(p.br.x,1,130))bear(p.br);
-  for(const p of[...others.values(),me])if(p.sled&&p.moto&&n>.02)glow(p.x+p.d*150,p.y-30,170,'255,233,173',.5*n);
-  for(const o of others.values())if(!(o.in>=0)){dogOf(o);kid(o,o.label||'Oyuncu',o.c,o.skin,o.z===2);if(o.b){shadow(o.b.x,o.b.r);snowball(o.b.x,o.b.y,o.b.r,o.b.rot)}}
+  for(const p of[...others.values(),me])if(p.sled&&p.moto&&n>.02&&seen(p.x,1,340))glow(p.x+p.d*150,p.y-30,170,'255,233,173',.5*n);
+  for(const o of others.values())if(!(o.in>=0)&&seen(o.x,1,260)){dogOf(o);kid(o,o.label||'Oyuncu',o.c,o.skin,o.z===2);if(o.b){shadow(o.b.x,o.b.r);snowball(o.b.x,o.b.y,o.b.r,o.b.rot)}}
   if(joined){dogOf(me);g.globalAlpha=me.safe>0&&me.froz<=0?.7:1;kid(me,me.label||me.n,me.c,me.k,false,true);g.globalAlpha=1}
-  for(const c of cabs)car(c.x,c.y,1,1,Math.min(4,aboard(c===me?myPeer:c.id)));
+  for(const c of cabs)if(seen(c.x,1,160))car(c.x,c.y,1,1,Math.min(4,aboard(c===me?myPeer:c.id)));
   for(const o of[...others.values(),me])if(o.say)if(o.say.end>now){if(!(o.in>=0))bubble(o.say.t,o.x,o.y-196)}else o.say=null;
   if(seen(SPA,1,300))spa(true);
   if(held){shadow(held.x,held.r);snowball(held.x,held.y,held.r,held.rot)}
@@ -1193,6 +1196,36 @@ function cabin(){
   for(const k of[-92,92]){box(x+k-32,y-114,64,56,5,'#f6f9ff');box(x+k-26,y-108,52,44,3,'#ffd98a');g.fillStyle='#f6f9ff';g.fillRect(x+k-2,y-108,4,44);g.fillRect(x+k-26,y-88,52,4);oval(x+k,y-56,36,7,'#f6f9ff')}
 }
 
+// ---- the two action buttons show a picture of what they do right now
+const ICO={
+  sled:'<path d="M3 9h15M6 9v6M14 9v6M2 15h16c3 0 4-2 4-5"/>',
+  ski:'<path d="M3 19 18 4c1-1 2-1 3 0M8 21 21 9"/><path stroke-width="2" d="M5 4l7 11M3.500 8.500l4-2.500"/>',
+  snow:'<path stroke-width="6.500" d="M5 19 19 5"/><path stroke="#f2b51d" stroke-width="2" d="m8 16 2-2M14 10l2-2"/>',
+  moto:'<path stroke-width="2.600" d="M3 12h7l4-4h3l4 6-2 2H4zM14 8l-2-4M3 20h11M17 16l1 4h4"/>',
+  cable:'<path stroke-width="2.200" d="M2 5 22 2M12 4v4"/><rect x="4" y="8" width="16" height="13" rx="3" stroke-width="2.600"/><path stroke-width="2.200" d="M4 15h16M12 8v7"/>',
+  duo:'<circle cx="8" cy="7" r="3.500"/><circle cx="17" cy="8.500" r="2.800"/><path d="M2 20c0-8 12-8 12 0M17 14c3 0 5 2 5 6"/>',
+  tea:'<path fill="#d2432a" stroke="none" d="M8.200 9h7.600c-.3 2-1 3-1 4.500 0 2 1.200 3 1.200 5.500H8c0-2.500 1.200-3.500 1.200-5.500 0-1.500-.7-2.500-1-4.500z"/><path stroke-width="1.900" d="M7.500 5.500c.3 4 1.700 5.500 1.700 8 0 2-1.200 3-1.200 5.500h8c0-2.500-1.200-3.500-1.200-5.500 0-2.500 1.400-4 1.700-8zM4 21.500h16M10 1c-1 1 1 1.500 0 2.800M14 1c-1 1 1 1.500 0 2.800"/>',
+  salep:'<path stroke-width="2.200" d="M5 9h11v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 11h2a3 3 0 0 1 0 6h-2M8 2c-1 1.300 1 2 0 3.800M13 2c-1 1.300 1 2 0 3.800"/><path stroke="#d98a4a" stroke-width="2.400" d="M8 12.500h.1M12.500 13h.1M10 15.500h.1"/>',
+  sucuk:'<path fill="#e0a45e" stroke="none" d="M0 12c0-4 3-5 12-5s12 1 12 5zM0 15.500h24c0 3-2 4-4 4H4c-2 0-4-1-4-4z"/><g fill="#c4392b" stroke="none"><circle cx="3.500" cy="13.500" r="2.300"/><circle cx="9.200" cy="13.500" r="2.300"/><circle cx="14.900" cy="13.500" r="2.300"/><circle cx="20.500" cy="13.500" r="2.300"/></g><path stroke="#b87a3c" stroke-width="1.500" d="m6 10 1.500-1.500M11 10l1.500-1.500M16 10l1.500-1.500"/>',
+  bench:'<path stroke-width="2.600" d="M3 6h18M3 10h18M2 15h20M5 15v5M19 15v5"/>',
+  up:'<circle cx="12" cy="4.500" r="2.700"/><path d="M12 9v6M8 21l4-6 4 6M6 11l6-1 6 1"/>',
+  fire:'<path fill="#f58a3c" stroke="none" d="M12 1c1 6 7 8 7 14a7 7 0 0 1-14 0c0-4 4-6 7-14z"/><path fill="#ffd98a" stroke="none" d="M12 11c.5 3 3.500 4 3.500 7a3.500 3.500 0 0 1-7 0c0-2 2-3.500 3.500-7z"/>',
+  spa:'<path d="M2 14c3-3 5 3 8 0s5 3 8 0 3 0 4 0M2 20c3-3 5 3 8 0s5 3 8 0 3 0 4 0"/><path stroke-width="2.200" d="M8 3c-1.500 2 1.500 3 0 6M14 3c-1.500 2 1.500 3 0 6"/>',
+  igloo:'<path d="M2 20a10 12 0 0 1 20 0z"/><path d="M9 20v-3a3 3 0 0 1 6 0v3"/><path stroke-width="1.800" d="M5 13h4M15 13h4M12 8v4"/>',
+  out:'<path d="M13 3H5v18h8M10 12h11M17 8l4 4-4 4"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  plot:'<path d="M5 22V3"/><path fill="currentColor" d="M5 4h14l-4 4 4 4H5z"/>',
+  ball:'<circle cx="12" cy="15" r="7"/><circle cx="12" cy="5" r="3"/>',
+  push:'<circle cx="7" cy="5" r="2.700"/><path d="M7 10v6l-3 5M7 16l4 4M7 11l7 1M16 7l5 5-5 5"/>',
+  drop:'<circle cx="12" cy="8" r="6"/><path d="M4 21h16M12 14v3"/>',
+  lift:'<circle cx="12" cy="7" r="5"/><path d="M5 21v-5c0-2 2-2 3-2h8c1 0 3 0 3 2v5"/>',
+  brick:'<path stroke-width="2.400" d="M2 20a10 12 0 0 1 20 0zM12 11v6M9 14h6"/>',
+  guitar:'<g transform="rotate(45 12 12)"><path stroke-width="3" d="M12 0v9"/><path fill="#c98544" stroke="none" d="M12 8c4 0 3 3 3.500 4.500S18 15 18 18s-3 5-6 5-6-2-6-5 2-4 2.500-5.500S8 8 12 8z"/><circle cx="12" cy="16" r="2" fill="#4b2b1c" stroke="none"/></g>',
+  deco:'<path stroke-width="2" d="M1 5c4 6 7 6 11 0 4 6 7 6 11 0"/><g stroke="none"><circle cx="6.500" cy="13" r="3" fill="#ffd24a"/><circle cx="12" cy="10" r="3" fill="#ff7d72"/><circle cx="17.500" cy="13" r="3" fill="#5fd39a"/></g>',
+  grid:'<path stroke-width="2.600" d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'};
+const FACE={'Dışarı çık':'out','Sudan çık':'up','Kalk':'up','Teleferikten atla':'out','Teleferiğe bin':'cable','Yanına bin':'cable','Sucuk ekmek al':'sucuk','Çay al':'tea','Sahlep al':'salep','Banka otur':'bench','Kayak tak':'ski','Kayağı çıkar':'ski','Snowboard tak':'snow','Tahtayı çıkar':'snow','Motora bin':'moto','Motordan in':'moto','Kızağa bin':'sled','Kızaktan in':'sled','Arkasına bin':'duo','Arsayı al':'plot','Eve gir':'igloo','Kapı kilitli':'lock','Suya gir':'spa','Ateşe otur':'fire','Top yuvarla':'ball','Topu it':'push','Topu kaldır':'lift','Topu bırak':'drop','Üstüne koy':'ball','Eve ekle':'brick','İttir':'push','Gitar çal':'guitar','Gitarı bırak':'guitar','Evi süsle':'deco','Oyuna dön':'grid'};
+function face(b,t){if(b.lastElementChild.textContent===t)return;b.lastElementChild.textContent=t;const k=FACE[t];if(k&&b.dataset.i!==k){b.dataset.i=k;b.firstElementChild.innerHTML=ICO[k]}}
+
 // ---- boot
 const SHARP=[1,.8,.64,.5];let lev=0,avg=16,levAt=0,before=0,settled=false;
 function setSharp(){dpr=Math.max(.75,Math.min(2,devicePixelRatio||1)*SHARP[lev]);cv.width=R(vw*dpr);cv.height=R(vh*dpr);SPR.clear()}
@@ -1204,7 +1237,7 @@ function pace(ms){
 function size(){const b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return;vw=b.width;vh=b.height;setSharp();sc=Math.max(vh/H,vw/W);if(sc>vh/H)sc=vw/W;cam=clamp((held?.x??me.x)-vw/sc/2,X0,Math.max(X0,W-vw/sc));camY=lookY();SPR.clear()}
 const ro=new ResizeObserver(()=>{size();draw();if(me.in>=0)paintRoom()});
 let last=0,loops=0;
-function frame(t){const dt=Math.min(.05,(t-last)/1000||0);pace(t-last||0);last=t;paintBoard();step(dt);publish();draw();if(loops%6===0){const t=ballPlan(),b=$('ball');if(b.lastElementChild.textContent!==t)b.lastElementChild.textContent=t;b.classList.toggle('on',!!held);const z=$('throw').lastElementChild,u=held?.btn&&!held.fly?'Topu fırlat':'Kartopu at';if(z.textContent!==u)z.textContent=u;const a=$('act'),q=actPlan();if(a.lastElementChild.textContent!==q)a.lastElementChild.textContent=q;a.classList.toggle('on',!!riding());$('stage').classList.toggle('up',camY<-60&&me.in<0);paintGear();music();guitar();engine()}if(++loops%30===0)$('menN').textContent=live().filter(i=>i.r.length===3).length;requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);pace(t-last||0);last=t;paintBoard();step(dt);publish();draw();if(loops%6===0){const b=$('ball');face(b,ballPlan());b.classList.toggle('on',!!held);const z=$('throw').lastElementChild,u=held?.btn&&!held.fly?'Topu fırlat':'Kartopu at';if(z.textContent!==u)z.textContent=u;const a=$('act');face(a,actPlan());a.classList.toggle('on',!!riding());$('stage').classList.toggle('up',camY<-60&&me.in<0);paintGear();music();guitar();engine()}if(++loops%30===0)$('menN').textContent=live().filter(i=>i.r.length===3).length;requestAnimationFrame(frame)}
 function start(d){
   d=d||{};merge(d.w);if(d.s)me.s=num(d.s,0,99999,0)|0;if(d.x)me.x=num(d.x,X0+40,W-40);
   try{const[i,b,k,t,f]=JSON.parse(store('kar-home'+TAGK)||'null');if(Number.isInteger(i)&&i>=0&&i<PLOTS)setHome({i,o:myId,n:me.n||'Oyuncu',c:me.c%8,b:num(b,0,BLOCKS,0)|0,k:k?1:0,v:Date.now(),t:num(t,0,Date.now(),Date.now()),f:num(f,0,31,0)|0})}catch{}
