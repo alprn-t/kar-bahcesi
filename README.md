@@ -1,6 +1,6 @@
 # Kar bahçesi
 
-Tarayıcıda oynanan sakin, online kar oyunu: dev dağ, teleferik, kayak, kızak, kartopu, kardan adam ve kendi kardan evin.
+Tarayıcıda oynanan sakin, online kar oyunu: dev dağ, 4 kişilik teleferik, kayak, snowboard, kar motoru, kızak, buz pateni, kartopu, kardan adam ve kendi kardan evin.
 
 Adını yazan herkes aynı bahçede buluşur, hesap gerekmez. Canlı sohbet vardır (klavyede T).
 
@@ -11,12 +11,18 @@ Adını yazan herkes aynı bahçede buluşur, hesap gerekmez. Canlı sohbet vard
 | Top yuvarla | E | Topu yuvarlar, iter, kaldırır, üst üste koyar ya da bırakır |
 | Topu fırlat | F | Elindeki büyük topu atar |
 | Kayak tak / Kızağa bin | S | Kayağı takar, kızağa, teleferiğe ya da arkadaşının yanına biner, ateşe oturur, suya ve eve girer |
-| Kayak / Kızak | | Kullanacağın aracı seçer |
+| Kızak / Kayak / Snowboard / Motor | | Kullanacağın aracı değiştirir |
+| Husky | | Peşinden gelir, kızağını çeker |
+| Fener | | Gökyüzüne dilek feneri bırakır |
+| Foto | | Geri sayıp fotoğraf çeker |
 | Sohbet | T | Yazı kutusunu açar, Esc kapatır |
 | Evim | | Ev mahallesindeki arsana götürür |
 
 Kardan ev büyük kar topları getirilerek yapılır; içinde XOX, Dörtlü ve Hafıza oynanır. Ev, sahibinin tarayıcısında saklanır.
 Kayarken gittiğin yöne basmak hızlandırır, ters yön frenler; havada Zıpla takla attırır. Pist süresi tarayıcında saklanır.
+Zirvede sucuk ekmek, semaverde çay ve sahlep, bank ve ZİRVE yazısı vardır. Ateş başında gitar çalınır.
+Buzda yakındaki oyuncu ittirilebilir. En sağdaki ormanın derininde ayı kovalar; kartopu onu kaçırır.
+Ev sahibi evini ışık, halı ve sobayla süsler.
 Gündüz ve gece Türkiye saatine göre değişir.
 
 Oyuncular HiveMQ ve EMQX'in herkese açık MQTT aktarma sunucuları üzerinden buluşur. Oyundaki adlar, mesajlar ve konumlar gizli değildir.
