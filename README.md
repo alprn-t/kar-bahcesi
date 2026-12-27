@@ -17,12 +17,14 @@ Adını yazan herkes aynı bahçede buluşur, hesap gerekmez. Canlı sohbet vard
 | Foto | | Geri sayıp fotoğraf çeker |
 | Sohbet | T | Yazı kutusunu açar, Esc kapatır |
 | Evim | | Ev mahallesindeki arsana götürür |
+| Harita | | Kim nerede gösterir, seçtiğin yere götürür |
+| Ayarlar | | Bere rengi, fırtına, müzik ve ses |
 
 Kardan ev büyük kar topları getirilerek yapılır; içinde XOX, Dörtlü ve Hafıza oynanır. Ev, sahibinin tarayıcısında saklanır.
 Kayarken gittiğin yöne basmak hızlandırır, ters yön frenler; havada Zıpla takla attırır. Pist süresi tarayıcında saklanır.
 Zirvede sucuk ekmek, semaverde çay ve sahlep, bank ve ZİRVE yazısı vardır. Ateş başında ve zirvedeki bankta gitar, bağlama, kemençe, ney ve davul çalınır; hepsi Jingle Bells çalar. Birlikte çalanlar koro olur, biri ayrılınca diğerleri sürdürür.
 Oyunda altın vardır: ayıyı yenmek (10 dakikada bir 500, arada 50), kardan adam 50, pist 20, yeni rekor 30, pistte takla 5, arkadaşını vurmak 1 altın kazandırır. Altınla yemek yenir, arkadaşa yemek ısmarlanır, köydeki mağazalardan alışveriş yapılır. Giriş yoktur: altınlar tarayıcıda durur, başka bilgisayara Altınlarım panelindeki kodla taşınır. Aynı panelden seçilen bir arkadaşa altın gönderilir.
-Köy meydanında içine girilen dört bina vardır. Araç mağazasında kayak 100, snowboard 250, kar motoru 600 altındır, kızak bedavadır. Kıyafet mağazasında bere, mont ve kostüm (Noel Baba, Geyik, Ayı), Ev mağazasında ışık, halı, soba, duvar ve köşe eşyası satılır.
+Köy meydanında içine girilen dört bina vardır. Araç mağazasında kayak 100, snowboard 250, kar motoru 600 altındır, kızak bedavadır. Aynı yerde satılan helikopter 5000 altındır ve haritadan zirveye, lokantalara, göllere, ormana hemen gitmeyi sağlar; köydeki mağazalara haritadan gitmek herkese bedavadır. Kıyafet mağazasında bere, mont ve kostüm (Noel Baba, Geyik, Ayı), Ev mağazasında ışık, halı, soba, duvar ve köşe eşyası satılır.
 Çay evinde iki tavla, iki okey masası vardır; okey Normal ya da 101 oynanır. Boş yerlere bilgisayar oturur. Kazanan arkadaşlarıyla oynarken 50, bilgisayara karşı 20 altın alır, tavlada mars iki kattır.
 Balık göletindeki deliklerde olta atılır, balık vurunca F ile çekilir, kovadaki balıklar Balıkçı’ya satılır.
 
