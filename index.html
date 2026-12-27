@@ -164,7 +164,7 @@ const carve=new Float32Array((W-X0)/8+2), keys={}, aim={x:1200,y:500};
 const RESORTS=['Uludağ','Palandöken','Erciyes','Sarıkamış','Kartepe','Ilgaz','Davraz','Kartalkaya','Saklıkent','Ergan','Hesarek','Bozdağ','Zigana','Elmadağ','Yıldız Dağı','Keltepe','Ladik Akdağ','Çambaşı','Salda','Konaklı'];
 function title(){const t=RESORTS[Math.floor(Date.now()/60000)%RESORTS.length];if($('title').textContent!==t)$('title').textContent=document.title=t}
 title();setInterval(title,1000);
-const VER=11;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
+const VER=12;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
 let vw=800,vh=600,sc=1,cam=0,camY=0,dpr=1;
 
 // ---- shared snow: newest version of each ball stack wins
@@ -325,7 +325,23 @@ $('home').addEventListener('click',()=>{
 
 // ---- sound
 let ac=null,sound=true;
-function audio(){if(!sound)return null;try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}return ac}
+// iPhones mute web sound with the silent switch, start it only inside a finished touch, and stop it after a call or in the background
+const APPLE=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;let hush=null,ticks=-1,tickAt=0,stuck=0;
+function loud(){ // must come before the sound engine is made
+  try{if(navigator.audioSession){if(navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';return}}catch{}
+  if(!APPLE)return;if(!hush){const n=4000,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<4;i++)b[o+i]=t.charCodeAt(i)};w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+    hush=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));hush.loop=true;hush.setAttribute('playsinline','')} // older iPhones: a silent track makes the page count as music
+  if(hush.paused)hush.play()?.catch(()=>{});
+}
+function audio(){if(!sound)return null;try{loud();if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();hiss=null;eng=null;ticks=-1;stuck=0}if(ac.state!=='running')ac.resume()?.catch?.(()=>{})}catch{}return ac}
+function wake(){ // every touch checks that the sound is really running, and rebuilds it if its clock stands still
+  if(!sound)return;const t=performance.now();
+  if(ac&&t-tickAt>600){stuck=ac.currentTime===ticks?stuck+1:0;ticks=ac.currentTime;tickAt=t;if(stuck>1){const old=ac;ac=null;try{old.close()}catch{}}}
+  if(ac&&ac.state==='running'&&(!hush||!hush.paused))return;
+  if(audio())try{const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}catch{}
+}
+for(const e of['touchend','pointerup','click','keydown'])addEventListener(e,wake,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause();else if(ac)audio()});
 function thud(v=.25,f=700){if(!ac||!sound)return;const n=ac.sampleRate*.14|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)*(1-i/n);const s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();q.type='lowpass';q.frequency.value=f;a.gain.value=v;s.buffer=b;s.connect(q).connect(a).connect(ac.destination);s.start()}
 function tone(fs){if(!ac||!sound)return;fs.forEach((f,i)=>{const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;a.gain.setValueAtTime(.12,t);a.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.32)})}
 function bell(f,v,len,type='sine'){const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+.02;o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+(len>5?2:.02));a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+len+.1)}
@@ -735,7 +751,7 @@ $('join').addEventListener('submit',e=>{e.preventDefault();audio();me.n=clean($(
 const paintHat=()=>{$('hat').firstElementChild.style.background=HATS[me.c%8];for(const b of $('hats').children)b.setAttribute('aria-pressed',+b.dataset.h===me.c%8)};
 $('hat').addEventListener('click',()=>{me.c=(me.c+1)%8;store('kar-hat',me.c);paintHat();dirty=true;board()});paintHat();
 $('storm').addEventListener('click',()=>{audio();stormId=Date.now();gust();dirty=true});
-$('snd').addEventListener('click',()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);audio()});
+$('snd').addEventListener('click',()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(sound){wake();tone([660,880]);say(APPLE?'Ses açık. Duymuyorsan telefonun sesini aç':'Ses açık')}else{hush?.pause();say('Ses kapalı')}});
 
 // ---- online: everything travels in presence, so every signed-in guest can play
 let sent=0;
