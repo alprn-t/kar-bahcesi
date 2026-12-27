@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>Kar bahçesi</title>
-<meta name="claude:search" content="An online multiplayer snow game in Turkish. Everyone who has the page open walks around the same snowy garden at dusk, throws snowballs at each other, and rolls snow into balls to stack into snowmen together. Large on-screen buttons walk, jump, throw at the nearest rival and roll or stack balls. Penguins play when nobody else is there. Also: kartopu savaşı, kardan adam yapma, snowball fight, snowman builder.">
+<meta name="claude:search" content="An online multiplayer snow game in Turkish. Everyone who has the page open walks around the same snowy garden at dusk, throws snowballs at each other, and rolls snow into balls to stack into snowmen together. Large on-screen buttons walk, jump, throw at the nearest rival and roll or stack balls. Also: kartopu savaşı, kardan adam yapma, snowball fight, snowman builder.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -74,13 +74,12 @@ const ground=x=>748+18*Math.sin(x/310)+9*Math.sin(x/127+1);
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 
 // ---- state
-const me={x:rnd(700,1700),y:0,vy:0,d:1,walk:0,arm:0,froz:0,safe:0,s:0,c:+(store('kar-hat')??Math.floor(rnd(0,7)))||0,n:store('kar-nick')||'',k:Math.floor(rnd(0,4))};
+const me={x:rnd(980,1420),y:0,vy:0,d:1,walk:0,arm:0,froz:0,safe:0,s:0,c:+(store('kar-hat')??Math.floor(rnd(0,7)))||0,n:store('kar-nick')||'',k:Math.floor(rnd(0,4))};
 let items=new Map();              // id -> {id,v,x,r:[radii]}   empty r = removed
 let shots=[],bits=[],flakes=[],others=new Map(),held=null,press=null;
 let myShots=[],myHits=[],stormId=0,storm=0,cool=0,now=0,room=null,myPeer='',online=false,dirty=true;
 const carve=new Float32Array(W/8+2), keys={}, aim={x:1200,y:500};
 let vw=800,vh=600,sc=1,cam=0,dpr=1;
-const bots=[0,1].map(i=>({x:i?1950:450,d:1,walk:0,arm:0,froz:0,t:rnd(4,6),go:i?1700:700,s:0}));
 
 // ---- shared snow: newest version of each ball stack wins
 const live=()=>[...items.values()].filter(i=>i.r.length);
@@ -156,7 +155,7 @@ function ballAct(){
   else{held={x:me.x+me.d*30,y:ground(me.x)-8,r:14,rot:0,btn:1};say('Yürü, top yuvarlandıkça büyür')}
 }
 function autoThrow(){ // nearest rival, the side you face first
-  const t=(others.size?[...others.values()].filter(o=>o.z!==2):bots.map(b=>({x:b.x,y:ground(b.x)+8,froz:b.froz}))).filter(o=>Math.abs(o.x-me.x)<1100&&!(o.froz>0));
+  const t=[...others.values()].filter(o=>o.z!==2&&Math.abs(o.x-me.x)<1100&&!(o.froz>0));
   t.sort((a,b)=>Math.abs(a.x-me.x)+((a.x-me.x)*me.d<0?500:0)-Math.abs(b.x-me.x)-((b.x-me.x)*me.d<0?500:0));
   t[0]?toss(t[0].x,t[0].y-72,clearArc(t[0].x,t[0].y-72)):toss(me.x+me.d*620,me.y-40);
 }
@@ -223,33 +222,71 @@ function peer(p){
 }
 function status(){
   const n=others.size;
-  $('status').textContent=n?`${n+1} kişi aynı karda`:online?'Tek başınasın, penguenler seninle oynuyor':room===undefined?'Online bağlantı yok, penguenlerle oynuyorsun':'Bağlanıyor…';
+  $('status').textContent=n?`${n+1} kişi aynı karda`:online?'Bahçede şu an yalnızsın, arkadaşını davet et':room===undefined?'Online bağlantı kurulamadı':'Bağlanıyor…';
 }
 function board(){
   const rows=[{n:(me.n||'Oyuncu')+' (sen)',c:HATS[me.c%8],s:me.s},...[...others.values()].map(o=>({n:o.n||'Oyuncu',c:HATS[o.c],s:o.s}))];
-  if(!others.size)rows.push({n:'Penguenler',c:'#1d2a3a',s:bots[0].s+bots[1].s});
   rows.sort((a,b)=>b.s-a.s);
   $('board').replaceChildren(...rows.slice(0,6).map(r=>{const l=document.createElement('li'),i=document.createElement('i'),s=document.createElement('span'),b=document.createElement('b');i.style.background=r.c;s.textContent=r.n;b.textContent=r.s;l.append(i,s,b);return l}));
   $('menN').textContent=live().filter(i=>i.r.length===3).length;status();
 }
-// Outside claude.ai: browsers connect straight to each other, no sign-in. Same calls as claude's room.
-async function direct(){
-  const{joinRoom}=await import('./trystero.js');
-  const net=joinRoom({appId:'alprn-t/kar-bahcesi',identity:'none'},'bahce'),self=(await net.getSelf()).peerId;
-  const act=net.makeAction('p'),all=new Map();let mine={},cb=()=>{};
+// Outside claude.ai: everyone meets on one public topic of two MQTT relays (plain WebSocket, so any
+// network works and players never see each other's address). Same calls as claude's room.
+const RELAYS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],TOPIC='alprn-t/kar-bahcesi/'+(/^(localhost|127)/.test(location.hostname)?'dev':'v2')+'/';
+function relay(url,id,{up,got}){ // the small part of MQTT 3.1.1 this game needs
+  const te=new TextEncoder(),td=new TextDecoder(),str=t=>{const b=te.encode(t);return[b.length>>8,b.length&255,...b]};
+  const pack=(h,body)=>{const l=[];let n=body.length;do{const d=n%128;n>>=7;l.push(n?d|128:d)}while(n);return new Uint8Array([h,...l,...body])};
+  let ws,ready=false,buf=new Uint8Array(0),wait=1000,ping=0;
+  const send=o=>{if(ready&&ws.readyState===1&&ws.bufferedAmount<60000)ws.send(pack(0x30,[...str(TOPIC+id),...te.encode(JSON.stringify(o))]))};
+  function open(){
+    buf=new Uint8Array(0);try{ws=new WebSocket(url,'mqtt')}catch{return}ws.binaryType='arraybuffer';
+    const slow=setTimeout(()=>ws.close(),12000);
+    ws.onopen=()=>ws.send(pack(0x10,[...str('MQTT'),4,6,0,30,...str('kar'+id),...str(TOPIC+id),...str('{"bye":1}')])); // last will says goodbye
+    ws.onmessage=e=>{
+      const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
+      for(;;){
+        let n=0,k=1,m=1;for(;;){if(k>=buf.length)return;const d=buf[k++];n+=(d&127)*m;m*=128;if(!(d&128))break;if(k>4){ws.close();return}}
+        if(buf.length<k+n)return;const type=buf[0]>>4,body=buf.subarray(k,k+n);buf=buf.slice(k+n);
+        if(type===2){if(body[1]){ws.close();return}ws.send(pack(0x82,[0,1,...str(TOPIC+'+'),0]))}
+        else if(type===9){clearTimeout(slow);ready=true;wait=1000;ping=setInterval(()=>ws.readyState===1&&ws.send(new Uint8Array([0xC0,0])),20000);up()}
+        else if(type===3&&n<6000){const t=body[0]*256+body[1],from=td.decode(body.subarray(2,2+t)).slice(TOPIC.length);
+          if(from!==id&&/^[a-z0-9]{6,16}$/.test(from))try{got(from,JSON.parse(td.decode(body.subarray(2+t))))}catch{}}
+      }
+    };
+    ws.onclose=()=>{clearTimeout(slow);clearInterval(ping);ready=false;up();setTimeout(open,wait+Math.random()*500);wait=Math.min(15000,wait*2)};
+  }
+  open();return{send,ok:()=>ready};
+}
+function relays(){
+  const self=(uid()+uid()).slice(0,12),all=new Map(),seen=new Map();let mine={},last={},full=0,timer=0,seq=Date.now(),cb=()=>{},con=()=>{},was=null;
   const mk=(id,d)=>({peer:id,sameTab:id===self,kind:'viewer',presence:d});all.set(self,mk(self,mine));
   const tell=(joined,updated,left)=>cb({peers:[...all.values()],joined,updated,left});
-  const open=()=>Object.keys(net.getPeers()).length>0;
-  net.onPeerJoin(({peerId})=>{act.send(mine,{target:peerId}).catch(()=>{})});
-  act.onMessage((d,{peerId})=>{if(!d||typeof d!=='object')return;const had=all.has(peerId),p=mk(peerId,d);all.set(peerId,p);had?tell([],[p],[]):tell([p],[],[])});
-  net.onPeerLeave(({peerId})=>{const p=all.get(peerId);if(all.delete(peerId))tell([],[],[p])});
-  addEventListener('pagehide',()=>net.leave());
+  const gone=id=>{const p=all.get(id);if(id!==self&&all.delete(id))tell([],[],[p])};
+  const got=(id,m)=>{
+    if(!m||typeof m!=='object')return;const e=seen.get(id)||{q:0,b:0};seen.set(id,e);
+    if(m.bye){e.b=Date.now();setTimeout(()=>{if(e.b)gone(id)},900);return} // the other relay may still carry this player
+    if(typeof m.q!=='number'||m.q<=e.q||!m.p||typeof m.p!=='object')return;e.q=m.q;e.t=Date.now();e.b=0;
+    const old=all.get(id);if(!old&&(!m.f||all.size>=40)){if(!m.f)full=0;return}
+    const p=mk(id,m.f?m.p:{...old.presence,...m.p});all.set(id,p);
+    if(old)tell([],[p],[]);else{full=0;tell([p],[],[])} // greet a newcomer with everything
+  };
+  const up=()=>{full=0;const o=net.some(n=>n.ok());if(o!==was){was=o;con(o)}};
+  const net=RELAYS.map(u=>relay(u,self,{up,got}));
+  const flush=()=>{ // changed fields only; all of them every 2 s
+    if(document.hidden||!('x' in mine))return;const now=Date.now(),f=now-full>2000,o={};let any=f;
+    for(const k in mine){const v=JSON.stringify(mine[k]);if(f||last[k]!==v){o[k]=mine[k];last[k]=v;any=true}}
+    if(f)full=now;if(any){seq=Math.max(seq+1,now);const m={q:seq,p:o};if(f)m.f=1;for(const n of net)n.send(m)}
+  };
+  setInterval(flush,90);
+  setInterval(()=>{const now=Date.now();for(const id of all.keys())if(id!==self&&now-(seen.get(id)?.t||0)>7000)gone(id);for(const[id,e]of seen)if(now-(e.t||now)>60000)seen.delete(id)},1000);
+  const bye=()=>{for(const n of net)n.send({bye:1})};
+  addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye();else full=0});
   $('call').hidden=false;
-  return{presence:async d=>{mine={...mine,...d};all.set(self,mk(self,mine));if(open())await act.send(mine)},onPeers:f=>{cb=f;tell([...all.values()],[],[])},onConnection:f=>f(true)};
+  return{presence:async d=>{mine={...mine,...d};all.set(self,mk(self,mine))},onPeers:f=>{cb=f;tell([...all.values()],[],[])},onConnection:f=>{con=f;f(net.some(n=>n.ok()))}};
 }
 $('call').addEventListener('click',async()=>{const u=location.href.split('#')[0];try{await navigator.clipboard.writeText(u);say('Bağlantı kopyalandı, arkadaşına gönder')}catch{say(u)}});
 async function connect(){
-  let r=null;try{r=window.claude?.use?await window.claude.use('room'):/^http/.test(location.protocol)?await direct():null}catch{}
+  let r=null;try{r=window.claude?.use?await window.claude.use('room'):/^http/.test(location.protocol)?relays():null}catch{}
   if(!r){room=undefined;status();return}
   room=r;
   const dead=()=>{room=undefined;online=false;others.clear();board()};
@@ -263,7 +300,7 @@ function mark(x,r,d){for(let i=Math.max(0,(x-r)/8|0);i<=Math.min(carve.length-1,
 const inBody=(s,p)=>Math.abs(s.x-p.x)<34&&s.y>p.y-128&&s.y<p.y+4;
 function step(dt){
   now+=dt;cool-=dt;storm=Math.max(0,storm-dt);
-  for(const p of[me,...bots]){p.froz=Math.max(0,p.froz-dt);p.arm=Math.max(0,p.arm-dt*3.5);p.safe=Math.max(0,(p.safe||0)-dt)}
+  for(const p of[me]){p.froz=Math.max(0,p.froz-dt);p.arm=Math.max(0,p.arm-dt*3.5);p.safe=Math.max(0,(p.safe||0)-dt)}
   // me
   let mv=(keys.r?1:0)-(keys.l?1:0);
   if(held&&press){
@@ -289,13 +326,7 @@ function step(dt){
   me.walk+=Math.abs(me.x-ox)*.05;if(mv&&me.y>=gy)mark(me.x,14,.5);
   if(Math.abs(me.x-ox)>.2||Math.abs(me.y-oy)>.2||me.froz>0||me.wasF)dirty=true;me.wasF=me.froz>0;
   // friends
-  for(const o of others.values()){const k=Math.min(1,dt*13),dx=(o.tx-o.x)*k;o.x+=dx;o.y+=(o.ty-o.y)*k;o.walk+=Math.abs(dx)*.05;o.arm=Math.max(0,o.arm-dt*3.5);o.froz=o.z===1?1:0;if(o.b&&Math.abs(dx)>.3)mark(o.b.x,o.b.r*.7,.6)}
-  // penguins, only when alone
-  if(!others.size)for(const b of bots){
-    if(b.froz>0)continue;b.t-=dt;const dx=b.go-b.x;
-    if(Math.abs(dx)>8){b.x+=Math.sign(dx)*130*dt;b.d=Math.sign(dx);b.walk+=dt*9}else if(Math.random()<dt*.8)b.go=clamp(me.x+rnd(300,720)*(Math.random()<.5?-1:1),80,W-80);
-    if(b.t<0){b.t=rnd(1.8,3.8);if(Math.abs(me.x-b.x)<1100&&me.safe<=0){b.d=me.x<b.x?-1:1;b.arm=1;addShot(uid(),b,fling(b.x+b.d*20,ground(b.x)-70,me.x+rnd(-90,90),me.y-60+rnd(-40,30)))}}
-  }
+  for(const o of others.values()){const k=Math.min(1,dt*10),dx=(o.tx-o.x)*k;o.x+=dx;o.y+=(o.ty-o.y)*k;o.walk+=Math.abs(dx)*.05;o.arm=Math.max(0,o.arm-dt*3.5);o.froz=o.z===1?1:0;if(o.b&&Math.abs(dx)>.3)mark(o.b.x,o.b.r*.7,.6)}
   // snowballs
   const wall=walls();
   shots=shots.filter(s=>{
@@ -306,10 +337,9 @@ function step(dt){
       for(const[x,y,r,id]of wall)if(!s.skip.includes(id)&&Math.hypot(s.x-x,s.y-y)<r){splat(s);return false}
       if(s.own!=='me'&&me.safe<=0&&inBody(s,me)){
         splat(s);puff(s.x,s.y,12);freeze(me);dirty=true;
-        if(typeof s.own==='string'){myHits.push([s.id,s.own]);myHits=myHits.slice(-4);say((others.get(s.own)?.n||'Oyuncu')+' seni vurdu!')}else{s.own.s++;board()}
+        myHits.push([s.id,s.own]);myHits=myHits.slice(-4);say((others.get(s.own)?.n||'Oyuncu')+' seni vurdu!');
         return false;
       }
-      if(s.own==='me'&&!others.size)for(const b of bots)if(b.safe<=0&&inBody(s,{x:b.x,y:ground(b.x)+8})){splat(s);puff(s.x,s.y,12);freeze(b);me.s++;dirty=true;tone([660,880]);board();return false}
     }
     return s.t<5&&s.x>-200&&s.x<W+200;
   });
@@ -376,15 +406,14 @@ function kid(p,name,c,skin,ghost){
   const t=p.arm>0?p.arm:0,ax=t?18+Math.cos(-2.2+ (1-t)*2.6)*28:27+a*6,ay=t?-78+Math.sin(-2.2+(1-t)*2.6)*28:-50;line(coat,14,[16,-76],[ax,ay]);dot(ax+1,ay+3,8.5,hat);
   if(p.froz>0)caked();g.restore();g.restore();tag(name,p.x,p.y-168);
 }
-function penguin(p){
-  const y=ground(p.x)+8,a=Math.sin(p.walk),shiver=p.froz>0&&!calm?Math.sin(now*60)*2:0;oval(p.x-12,y+1,32,6,'#8fb0d080');
-  g.save();g.translate(p.x+shiver,y);g.rotate(a*.06);g.scale(p.d,1);
-  oval(-10,-3,15,6,'#f08a2c');oval(12,-3,15,6,'#e67a1e');
-  oval(-28,-52,9,26,'#142030',.35+a*.15);oval(0,-54,31,52,'#1d2a3a');oval(8,-46,22,40,'#f6f9ff');oval(8,-86,18,16,'#f6f9ff');
-  dot(7,-90,3.6,'#121a24');dot(20,-90,3.6,'#121a24');g.fillStyle='#f08a2c';g.fill(poly([10,-84],[36,-79],[11,-74]));
-  oval(p.arm>0?32:24,p.arm>0?-76:-52,9,25,'#1d2a3a',p.arm>0?.9+p.arm:-.3);
-  box(-24,-72,48,11,5,'#d42f3c');box(-22,-68,11,26,4,'#d42f3c');
-  if(p.froz>0){g.translate(0,22);caked()}g.restore();
+function arrows(){ // name tags on the edge for players outside the view
+  const view=vw/sc,L=[],Q=[];for(const o of others.values()){if(o.x<cam-20)L.push(o);else if(o.x>cam+view+20)Q.push(o)}
+  g.font='700 16px "Baloo 2",sans-serif';g.textBaseline='middle';
+  for(const[list,left]of[[L,1],[Q,0]])list.sort((a,b)=>Math.abs(a.x-me.x)-Math.abs(b.x-me.x)).slice(0,4).forEach((o,i)=>{
+    const t=o.n||'Oyuncu',w=g.measureText(t).width+42,x=left?8:vw-8-w,y=vh*.52+i*38;box(x,y,w,32,16,'#123b46e6');
+    const a=left?x+18:x+w-18,d=left?-1:1;g.fillStyle=HATS[o.c];g.fill(poly([a+d*8,y+16],[a-d*5,y+7],[a-d*5,y+25]));
+    g.fillStyle='#fff';g.textAlign='left';g.fillText(t,left?x+31:x+11,y+17)});
+  g.textBaseline='alphabetic';
 }
 function draw(){
   g.setTransform(dpr,0,0,dpr,0,0);
@@ -400,14 +429,13 @@ function draw(){
   g.strokeStyle='#fff6ee';g.lineWidth=5;g.beginPath();for(let i=0;i<carve.length;i++)g.lineTo(i*8,ground(i*8)+carve[i]-1);g.stroke();
   g.fillStyle='#d3e1f1';g.beginPath();g.moveTo(-10,H+10);for(let x=0;x<=W;x+=40)g.lineTo(x,834+20*Math.sin(x/260+2));g.lineTo(W+10,H+10);g.fill();
   for(const it of live()){const[b]=centers(it);shadow(it.x,it.r[0]);if(it.r.length===3)snowman(it);else for(const q of centers(it))snowball(...q)}
-  if(!others.size)bots.forEach(penguin);
   for(const o of others.values()){kid(o,o.n||'Oyuncu',o.c,o.skin,o.z===2);if(o.b){shadow(o.b.x,o.b.r);snowball(o.b.x,o.b.y,o.b.r,o.b.rot)}}
   g.globalAlpha=me.safe>0&&me.froz<=0?.7:1;kid(me,me.n||'Sen',me.c,me.k);g.globalAlpha=1;
   if(held){shadow(held.x,held.r);snowball(held.x,held.y,held.r,held.rot)}
   for(const s of shots){snowball(s.x,s.y,11,s.t*9)}
   for(const b of bits)dot(b.x,b.y,b.r*Math.min(1,b.t*2.5),'#fdfeff');
   g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#ffffff';
-  for(const f of flakes){g.globalAlpha=.45+.5*f.z;g.beginPath();g.arc(f.x,f.y,.8+2.3*f.z,0,TAU);g.fill()}g.globalAlpha=1;
+  for(const f of flakes){g.globalAlpha=.45+.5*f.z;g.beginPath();g.arc(f.x,f.y,.8+2.3*f.z,0,TAU);g.fill()}g.globalAlpha=1;arrows();
 }
 function cabin(){
   const x=1470,y=ground(1470)+14;
