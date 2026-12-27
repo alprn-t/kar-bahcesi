@@ -183,7 +183,7 @@ const carve=new Float32Array((W-X0)/8+2), keys={}, aim={x:1200,y:500};
 const RESORTS=['Uludağ','Palandöken','Erciyes','Sarıkamış','Kartepe','Ilgaz','Davraz','Kartalkaya','Saklıkent','Ergan','Hesarek','Bozdağ','Zigana','Elmadağ','Yıldız Dağı','Keltepe','Ladik Akdağ','Çambaşı','Salda','Konaklı'];
 function title(){const t=RESORTS[Math.floor(Date.now()/60000)%RESORTS.length];if($('title').textContent!==t)$('title').textContent=document.title=t}
 title();setInterval(title,1000);
-const VER=16;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
+const VER=17;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
 let vw=800,vh=600,sc=1,cam=0,camY=0,dpr=1;
 
 // ---- shared snow: newest version of each ball stack wins
@@ -220,8 +220,8 @@ const LOCAL=/^(localhost|127)/.test(location.hostname),TAGK=LOCAL?window.name:''
 let myId=store('kar-id'+TAGK);if(!/^[a-z0-9]{8,12}$/.test(myId||'')){myId=(uid()+uid()).slice(0,12).padEnd(8,'0');store('kar-id'+TAGK,myId)}
 // ---- gold: kept in this browser like the house, nobody signs in
 const PAY={man:50,small:20,bear:500,again:50,run:20,best:30,flip:5,hit:1},FOOD=[[50,30,25,1],[35,50,30,1],[50,25,30,5],[40,40,30,3],[40,35,20,5],[50,45,20,3]],SNACK={1:50,2:1,3:3},DECOP=50;
-const WEAR=[['Bere',[0,200,300,500,1000],['','Şeker','Altın','Gökkuşağı','Taç']],['Mont',[0,200,300,500,1000,800,600,1200],['','Oduncu','Kardan adam','Horoncu','Altın','Noel Baba','Geyik','Ayı']],['Motor rengi',[0,200,500,1000],['','Gece','Alevli','Altın']],['Araç',[0,100,250,600],['','Kayak','Snowboard','Kar motoru']]]; // the sledge is free
-const readPurse=()=>{try{const q=JSON.parse(store('kar-altin'+TAGK)||'null');if(q&&typeof q.g==='number')return{g:num(q.g,0,9999999,0)|0,o:[0,1,2,3].map(i=>i===3&&q.o?.[3]===undefined?q.o?.[2]?8:0:num(q.o?.[i],0,255,0)|0),w:[0,1,2].map(i=>num(q.w?.[i],0,WEAR[i][1].length-1,0)|0),d:num(q.d,0,1048575,0)|0,b:num(q.b,0,Date.now(),0),f:[num(q.f?.[0],0,20,0)|0,num(q.f?.[1],0,9999,0)|0],x:q.x?1:0,r:Array.isArray(q.r)?q.r.filter(i=>typeof i==='string').slice(-20):[],y:Array.isArray(q.y)?q.y.filter(a=>Array.isArray(a)&&a[1]>0).slice(-5):[]}}catch{}return{g:100,o:[0,0,0,0],w:[0,0,0],d:0,b:0,f:[0,0],x:0,r:[],y:[]}};
+const WEAR=[['Bere',[0,200,300,500,1000],['','Şeker','Altın','Gökkuşağı','Taç']],['Mont',[0,200,300,500,1000,5000,600,1200],['','Oduncu','Kardan adam','Horoncu','Altın','Noel Baba','Geyik','Ayı']],['Motor rengi',[0,200,500,1000],['','Gece','Alevli','Altın']],['Araç',[0,100,250,600],['','Kayak','Snowboard','Kar motoru']]]; // the sledge is free
+const readPurse=()=>{try{const q=JSON.parse(store('kar-altin'+TAGK)||'null');if(q&&typeof q.g==='number')return{g:num(q.g,0,9999999,0)|0,o:[0,1,2,3].map(i=>i===3&&q.o?.[3]===undefined?q.o?.[2]?8:0:num(q.o?.[i],0,255,0)|0),w:[0,1,2].map(i=>num(q.w?.[i],0,WEAR[i][1].length-1,0)|0),d:num(q.d,0,1048575,0)|0,b:num(q.b,0,Date.now(),0),f:[num(q.f?.[0],0,20,0)|0,num(q.f?.[1],0,9999,0)|0],r:Array.isArray(q.r)?q.r.filter(i=>typeof i==='string').slice(-20):[],y:Array.isArray(q.y)?q.y.filter(a=>Array.isArray(a)&&a[1]>0).slice(-5):[]}}catch{}return{g:100,o:[0,0,0,0],w:[0,0,0],d:0,b:0,f:[0,0],r:[],y:[]}};
 let purse=readPurse(),pops=[],moving=false;me.os=purse.w;me.tr=[];
 function savePurse(){if(moving)return;store('kar-altin'+TAGK,JSON.stringify(purse));me.os=purse.w;dirty=true;paintGold()}
 function paintGold(){$('goldN').textContent=purse.g;if(!$('shop').hidden)paintShop()}
@@ -410,12 +410,12 @@ $('gold').addEventListener('click',()=>{audio();if(joined)bag($('bag').hidden)})
 const seal=t=>hash('kar'+t+'altin').toString(36);
 function packCode(){const h=myHome(),n=v=>Math.max(0,Math.floor(v)).toString(36),t=[n(purse.g),...purse.o.slice(0,3).map(n),purse.w.join(''),n(purse.d),n(purse.b),myId,h?n(h.i+1):0,n(h?.b||0),n(h?.k||0),n(h?.f||0),n(h?.t||0),n(purse.o[3])].join('-');return'KAR-'+t+'-'+seal(t)}
 function openCode(c){const m=/^KAR-([a-z0-9-]+)-([a-z0-9]+)$/.exec(c.trim());if(!m||seal(m[1])!==m[2])return false;const a=m[1].split('-');if(a.length!==13&&a.length!==14||!/^[a-z0-9]{8,12}$/.test(a[7]))return false;const n=i=>parseInt(a[i],36)||0;
-  moving=true;store('kar-altin'+TAGK,JSON.stringify({x:purse.x,g:n(0),o:a.length>13?[n(1),n(2),n(3),n(13)]:[n(1),n(2),n(3)],w:[...a[4]].map(Number),d:n(5),b:n(6)}));store('kar-id'+TAGK,a[7]);store('kar-home'+TAGK,n(8)?JSON.stringify([n(8)-1,n(9),n(10),n(12),n(11)]):'null');return true}
+  moving=true;store('kar-altin'+TAGK,JSON.stringify({g:n(0),o:a.length>13?[n(1),n(2),n(3),n(13)]:[n(1),n(2),n(3)],w:[...a[4]].map(Number),d:n(5),b:n(6)}));store('kar-id'+TAGK,a[7]);store('kar-home'+TAGK,n(8)?JSON.stringify([n(8)-1,n(9),n(10),n(12),n(11)]):'null');return true}
 $('codeC').addEventListener('click',async()=>{const c=packCode();$('codeI').value=c;try{await navigator.clipboard.writeText(c);say('Kodun kopyalandı')}catch{$('codeI').select();say('Kodu kutudan kopyala')}});
-// a gift code works once in a browser; only its fingerprint is kept here
+// the gift code can be used again and again; only its fingerprint is kept here
 const GIFT='ec4bb31837027e2059f8ec4296addb574dc092ad30442dc3219e63c73526d3d8';
 async function giftCode(c){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c.trim().toUpperCase()));if([...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')!==GIFT)return false}catch{return false}
-  if(purse.x){say('Bu kodu daha önce kullandın');return true}purse.x=1;gain(5000);$('codeI').value='';say('5000 altın senin!');return true}
+  gain(5000);$('codeI').value='';say('5000 altın senin!');return true}
 // gold for one friend: it leaves the purse at once, waits for the friend's nod, and comes back if there is none
 me.gf=[];me.ga=[];let giftTo='',giftKey='';const wait_=new Map();
 if(purse.y.length){for(const[,n]of purse.y)purse.g+=n;purse.y=[];store('kar-altin'+TAGK,JSON.stringify(purse))} // the page closed before an answer came
