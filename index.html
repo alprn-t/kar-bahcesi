@@ -164,7 +164,7 @@ const carve=new Float32Array((W-X0)/8+2), keys={}, aim={x:1200,y:500};
 const RESORTS=['Uludağ','Palandöken','Erciyes','Sarıkamış','Kartepe','Ilgaz','Davraz','Kartalkaya','Saklıkent','Ergan','Hesarek','Bozdağ','Zigana','Elmadağ','Yıldız Dağı','Keltepe','Ladik Akdağ','Çambaşı','Salda','Konaklı'];
 function title(){const t=RESORTS[Math.floor(Date.now()/60000)%RESORTS.length];if($('title').textContent!==t)$('title').textContent=document.title=t}
 title();setInterval(title,1000);
-const VER=12;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
+const VER=13;let ownNews=0;const lookY=()=>Math.min(0,(me.in>=0?0:me.y)-480);let hillSeen=false,tune=true,nextNote=0,nextPad=0,joined=false,mine=[],lastSay=0,openT=0;
 let vw=800,vh=600,sc=1,cam=0,camY=0,dpr=1;
 
 // ---- shared snow: newest version of each ball stack wins
@@ -326,23 +326,24 @@ $('home').addEventListener('click',()=>{
 // ---- sound
 let ac=null,sound=true;
 // iPhones mute web sound with the silent switch, start it only inside a finished touch, and stop it after a call or in the background
-const APPLE=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;let hush=null,ticks=-1,tickAt=0,stuck=0;
+const APPLE=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;let hush=null,ticks=-1,tickAt=0,stuck=0,movedAt=0;
 function loud(){ // must come before the sound engine is made
   try{if(navigator.audioSession){if(navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';return}}catch{}
   if(!APPLE)return;if(!hush){const n=4000,b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<4;i++)b[o+i]=t.charCodeAt(i)};w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
     hush=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));hush.loop=true;hush.setAttribute('playsinline','')} // older iPhones: a silent track makes the page count as music
   if(hush.paused)hush.play()?.catch(()=>{});
 }
-function audio(){if(!sound)return null;try{loud();if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();hiss=null;eng=null;ticks=-1;stuck=0}if(ac.state!=='running')ac.resume()?.catch?.(()=>{})}catch{}return ac}
+function audio(){if(!sound)return null;try{loud();if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();hiss=null;knock=null;eng=null;ticks=-1;stuck=0;movedAt=performance.now()}if(ac.state!=='running')ac.resume()?.catch?.(()=>{})}catch{}return ac}
 function wake(){ // every touch checks that the sound is really running, and rebuilds it if its clock stands still
   if(!sound)return;const t=performance.now();
-  if(ac&&t-tickAt>600){stuck=ac.currentTime===ticks?stuck+1:0;ticks=ac.currentTime;tickAt=t;if(stuck>1){const old=ac;ac=null;try{old.close()}catch{}}}
+  if(ac&&t-tickAt>600){if(ac.currentTime===ticks)stuck++;else{stuck=0;movedAt=t}ticks=ac.currentTime;tickAt=t;if(stuck>1&&t-movedAt>4000){ // a slow phone may need a moment to start
+    const old=ac;ac=null;try{old.close()}catch{}}}
   if(ac&&ac.state==='running'&&(!hush||!hush.paused))return;
   if(audio())try{const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}catch{}
 }
 for(const e of['touchend','pointerup','click','keydown'])addEventListener(e,wake,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause();else if(ac)audio()});
-function thud(v=.25,f=700){if(!ac||!sound)return;const n=ac.sampleRate*.14|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)*(1-i/n);const s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();q.type='lowpass';q.frequency.value=f;a.gain.value=v;s.buffer=b;s.connect(q).connect(a).connect(ac.destination);s.start()}
+let knock=null;function thud(v=.25,f=700){if(!ac||!sound)return;if(!knock){const n=ac.sampleRate*.14|0;knock=ac.createBuffer(1,n,ac.sampleRate);const d=knock.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)*(1-i/n)}const s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();q.type='lowpass';q.frequency.value=f;a.gain.value=v;s.buffer=knock;s.playbackRate.value=rnd(.92,1.08);s.connect(q).connect(a).connect(ac.destination);s.start()}
 function tone(fs){if(!ac||!sound)return;fs.forEach((f,i)=>{const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;a.gain.setValueAtTime(.12,t);a.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.32)})}
 function bell(f,v,len,type='sine'){const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+.02;o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+(len>5?2:.02));a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+len+.1)}
 function music(){ // slow bells over a soft chord, never the same twice
@@ -540,7 +541,7 @@ function tumble(vx,vy,t){me.sl=0;if(held){const b=held;held=null;press=null;if(!
 // one bear for everybody. The page that woke it moves it, every page counts the snowballs, and if that page leaves another takes over.
 // st: 1 walks up to you, 2 has just pushed everyone near and catches its breath, 3 worn out, 0 walks home, rests 10 seconds and comes back.
 // mo: 1 rears up and roars, 2 charges (jump over it). lost = snowballs that hit it so far; it slowly heals, so a few people are not enough
-let deepT=0,bearRest=0,warned=-99,rung=-999,foe=null,again=false,quake=0;const TEAM=6,HP=500,HEAL=5;me.bh=['',0];
+let deepT=0,bearRest=0,warned=-99,rung=-999,foe=null,again=false,quake=0;const HEAL=.9,might=n=>Math.min(1500,150+125*(Math.max(1,n)-1));me.bh=['',0];
 const nearWild=()=>[...others].filter(([,o])=>o.z!==2&&!(o.in>=0)&&o.x>WILD-400);
 function theBear(){ // two may wake at once: the older one stays
   let c=null;const take=(b,k)=>{if(b&&b.id&&(!c||b.id<c.b.id||b.id===c.b.id&&k<c.k))c={b,k}};
@@ -557,7 +558,7 @@ function bump(range,jump){ // a push, not a hit: no falling, no freezing, you ca
 function gone(){bearRest=now+10;again=!!foe.done;foe=null}
 function bearStep(dt){
   if(!(me.dn>0))me.sl=0;
-  if(me.x>WILD&&me.in<0&&!foe&&now-warned>40){warned=now;say('Bu ormanda dev bir ayı var, 6 kişi gelin!')}
+  if(me.x>WILD&&me.in<0&&!foe&&now-warned>40){warned=now;say('Bu ormanda çok güçlü dev bir ayı var!')}
   let b=theBear();if(me.br&&b!==me.br){me.br=null;dirty=true}
   if(!b){
     if(foe&&(foe.st===1||foe.st===2)&&now-foe.seen<6){ // whoever moved the bear has left
@@ -569,12 +570,13 @@ function bearStep(dt){
     else return;
   }
   if(foe?.id!==b.id){
-    foe={id:b.id,max:b.max||HP,lost:b.lost||0,st:b.st,mo:0,x:b.x,v:0,stag:0,who:new Set()};
-    {if(b.st!==1&&b.st!==2);else if(Math.abs(b.x-me.x)<1500){foe.x=b.x;roar();say(again?'Ayı dinlendi, geri geldi!':'Dev ayı uyandı! 6 kişi toplanın')}else if(joined&&now-rung>90){rung=now;say('Ormanda dev ayı uyandı, yardıma koş!')}again=false}
+    foe={id:b.id,max:b.max||might(1),lost:b.lost||0,st:b.st,mo:0,x:b.x,v:0,stag:0,who:new Set()};
+    {if(b.st!==1&&b.st!==2);else if(Math.abs(b.x-me.x)<1500){foe.x=b.x;roar();say(again?'Ayı dinlendi, geri geldi!':'Dev ayı uyandı! Kartopu yağdır')}else if(joined&&now-rung>90){rung=now;say('Ormanda dev ayı uyandı, yardıma koş!')}again=false}
   }
   const was=foe.st;foe.stag=Math.max(0,foe.stag-dt);
   if(b===me.br){
-    const P=nearWild(),n=P.length+(me.x>WILD-400?1:0),mad=foe.rage;foe.max=Math.max(foe.max,Math.min(1500,HP+70*Math.max(0,n-TEAM)));b.t+=dt;dirty=true;
+    const P=nearWild(),n=P.length+(me.x>WILD-400?1:0),mad=foe.rage;{const w=might(n),m=w>foe.max?w:Math.max(w,foe.max-10*dt);foe.lost*=m/foe.max;foe.max=m} // as strong as the crowd before it, and the share it has lost stays
+    b.t+=dt;dirty=true;
     if(b.st===1||b.st===2){if(foe.lost>=foe.max){b.st=3;b.t=0;b.mo=0}else foe.lost=Math.max(0,foe.lost-HEAL*(b.idle>1?6:1)*dt)}
     if(b.st===1){
       const T=P.filter(([,o])=>!o.dn).map(([,o])=>o.x);if(me.x>WILD-400&&me.in<0&&!me.dn)T.push(me.x);T.sort((p,q)=>Math.abs(p-b.x)-Math.abs(q-b.x));
@@ -808,26 +810,32 @@ const RELAYS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqt
 function relay(url,id,{up,got,stale_}){ // the small part of MQTT 3.1.1 this game needs
   const te=new TextEncoder(),td=new TextDecoder(),str=t=>{const b=te.encode(t);return[b.length>>8,b.length&255,...b]};
   const pack=(h,body)=>{const l=[];let n=body.length;do{const d=n%128;n>>=7;l.push(n?d|128:d)}while(n);return new Uint8Array([h,...l,...body])};
-  let ws,ready=false,buf=new Uint8Array(0),wait=1000,ping=0;
+  let ws,ready=false,buf=new Uint8Array(0),wait=1000,ping=0,again=0,ask=0;
   const send=o=>{if(ready&&ws.readyState===1&&ws.bufferedAmount<60000)ws.send(pack(0x30,[...str(TOPIC+id),...te.encode(JSON.stringify(o))]))};
   function open(){
-    buf=new Uint8Array(0);try{ws=new WebSocket(url,'mqtt')}catch{return}ws.binaryType='arraybuffer';
-    const slow=setTimeout(()=>ws.close(),12000);
+    clearTimeout(again);buf=new Uint8Array(0);try{ws=new WebSocket(url,'mqtt')}catch{return}ws.binaryType='arraybuffer';const me_=ws;let over=false;
+    const lost=()=>{if(over)return;over=true;clearTimeout(slow);clearTimeout(ask);ask=0;clearInterval(ping);if(ws!==me_)return;ready=false;try{ws.close()}catch{}up();again=setTimeout(open,wait+Math.random()*500);wait=Math.min(15000,wait*2)};
+    const slow=setTimeout(lost,12000);ws.lost=lost;
     ws.onopen=()=>ws.send(pack(0x10,[...str('MQTT'),4,6,0,30,...str('kar'+id),...str(TOPIC+id),...str('{"bye":1}')])); // last will says goodbye
-    ws.onmessage=e=>{
+    ws.onmessage=e=>{if(over)return;clearTimeout(ask);ask=0;
       const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
       for(;;){
         let n=0,k=1,m=1;for(;;){if(k>=buf.length)return;const d=buf[k++];n+=(d&127)*m;m*=128;if(!(d&128))break;if(k>4){ws.close();return}}
         if(buf.length<k+n)return;const type=buf[0]>>4,body=buf.subarray(k,k+n);buf=buf.slice(k+n);
         if(type===2){if(body[1]){ws.close();return}ws.send(pack(0x82,[0,1,...str(TOPIC+'+'),0]))}
-        else if(type===9){clearTimeout(slow);ready=true;wait=1000;ping=setInterval(()=>ws.readyState===1&&ws.send(new Uint8Array([0xC0,0])),20000);up()}
+        else if(type===9){clearTimeout(slow);ready=true;wait=1000;ping=setInterval(()=>check(6000),10000);up()}
         else if(type===3&&n<6000){const t=body[0]*256+body[1],from=td.decode(body.subarray(2,2+t)).slice(TOPIC.length);
           if(from!==id&&/^[a-z0-9]{6,16}$/.test(from))try{const raw=td.decode(body.subarray(2+t));if(!stale_(from,raw))got(from,JSON.parse(raw))}catch{}}
       }
     };
-    ws.onclose=()=>{clearTimeout(slow);clearInterval(ping);ready=false;up();setTimeout(open,wait+Math.random()*500);wait=Math.min(15000,wait*2)};
+    ws.onclose=lost;
   }
-  open();return{send,ok:()=>ready};
+  function check(ms){ // ask the relay for a sign of life; silence means the line is dead
+    if(!ready||ask)return;if(ws.readyState!==1){ws.lost();return}
+    try{ws.send(new Uint8Array([0xC0,0]))}catch{}const w=ws;ask=setTimeout(()=>{ask=0;if(ws===w){wait=300;w.lost()}},ms);
+  }
+  const back=()=>{if(ready){clearTimeout(ask);ask=0;check(2500)}else if(!ws||ws.readyState>1){wait=1000;open()}}; // the page is in front again
+  open();return{send,ok:()=>ready,back};
 }
 function relays(){
   const self=(uid()+uid()).slice(0,12),all=new Map(),seen=new Map();let mine={},last={},full=0,timer=0,seq=Date.now(),cb=()=>{},con=()=>{},was=null;
@@ -855,7 +863,8 @@ function relays(){
   setInterval(flush,90);
   setInterval(()=>{const now=Date.now();for(const id of all.keys())if(id!==self&&now-(seen.get(id)?.t||0)>7000)gone(id);for(const[id,e]of seen)if(now-(e.t||now)>60000)seen.delete(id)},1000);
   const bye=()=>{for(const n of net)n.send({bye:1})};
-  addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>{if(document.hidden)bye();else full=0});
+  addEventListener('pagehide',bye);const back=()=>{if(document.hidden)return;full=0;for(const n of net)n.back()};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)bye();else back()});addEventListener('online',back);addEventListener('pageshow',e=>{if(e.persisted)back()});
   $('call').hidden=false;
   return{presence:async d=>{mine={...mine,...d};all.set(self,mk(self,mine))},onPeers:f=>{cb=f;tell([...all.values()],[],[])},onConnection:f=>{con=f;f(net.some(n=>n.ok()))}};
 }
@@ -1064,7 +1073,7 @@ function bear(b,F){
   else line(D,3,[78,-77],[85,-74],[92,-77]);
   g.restore();if(!F)return;g.textAlign='center';
   if(zz){g.fillStyle='#f6f9ff';for(let i=0;i<3;i++){const t=calm?.3*i+.2:(now*.4+i/3)%1;g.globalAlpha=1-t;g.font=`800 ${20+t*20}px "Baloo 2"`;g.fillText('Z',b.x+b.d*140+t*34,y-140-t*80)}g.globalAlpha=1}
-  else if(F.st){const p=clamp(1-F.lost/F.max,0,1),Y=y-(up?352:306),n=F.n||0;box(b.x-125,Y,250,58,18,'#123b46e0');g.font='700 24px "Baloo 2"';g.fillStyle='#fff';g.fillText(n<TEAM?`Dev ayı, ${n}/${TEAM} kişi`:'Dev ayı',b.x,Y+26);box(b.x-109,Y+35,218,14,7,'#0a2730');if(p>0)box(b.x-109,Y+35,Math.max(14,218*p),14,7,F.rage?'#ff3b22':'#ff7a66')}
+  else if(F.st){const p=clamp(1-F.lost/F.max,0,1),Y=y-(up?352:306),n=F.n||0;box(b.x-125,Y,250,58,18,'#123b46e0');g.font='700 24px "Baloo 2"';g.fillStyle='#fff';g.fillText(n>1?`Dev ayı, ${n} kişiye karşı`:'Dev ayı',b.x,Y+26);box(b.x-109,Y+35,218,14,7,'#0a2730');if(p>0)box(b.x-109,Y+35,Math.max(14,218*p),14,7,F.rage?'#ff3b22':'#ff7a66')}
 }
 function dogOf(p){if(p.dg)husky(p.dg,ground(p.dg.x)+8,pulls(p)?p.x+p.d*60:undefined)}
 function mobil(){ // snowmobile, drawn facing right with the driver at 0
@@ -1527,9 +1536,9 @@ function face(b,t){if(b.lastElementChild.textContent===t)return;b.lastElementChi
 // ---- boot
 const SHARP=[1,.8,.64,.5];let lev=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3?1:0,avg=16,levAt=0,before=0,settled=false;
 function setSharp(){dpr=Math.max(.75,Math.min(2,devicePixelRatio||1)*SHARP[lev]);cv.width=R(vw*dpr);cv.height=R(vh*dpr);SPR.clear()}
-let lite=false; // still slow at a lower sharpness: less snow, calmer northern lights
+let tries=0,lite=false; // still slow at a lower sharpness: less snow, calmer northern lights
 function pace(ms){
-  if(document.hidden||ms>250||!joined){levAt=now;avg=16;return}avg+=(ms-avg)*.03;if(now-levAt<3)return;if(settled){if(avg>23)lite=true;return}
+  if(document.hidden||ms>250||!joined){levAt=now;avg=16;return}avg+=(ms-avg)*.03;if(now-levAt<3)return;if(settled){if(avg>23)lite=true;if(avg>23&&tries<3&&now-levAt>25*2**tries){tries++;settled=false}else return}
   if(before){if(avg>21&&avg>before*.9){lev--;settled=true;setSharp()}before=0;levAt=now;return}
   if(avg>21&&lev<SHARP.length-1){before=avg;lev++;levAt=now;setSharp()}
 }

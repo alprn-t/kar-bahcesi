@@ -22,7 +22,7 @@ Kardan ev büyük kar topları getirilerek yapılır; içinde XOX, Dörtlü ve H
 Kayarken gittiğin yöne basmak hızlandırır, ters yön frenler; havada Zıpla takla attırır. Pist süresi tarayıcında saklanır.
 Zirvede sucuk ekmek, semaverde çay ve sahlep, bank ve ZİRVE yazısı vardır. Ateş başında ve zirvedeki bankta gitar, bağlama, kemençe, ney ve davul çalınır; hepsi Jingle Bells çalar. Birlikte çalanlar koro olur, biri ayrılınca diğerleri sürdürür.
 Zirvenin solunda altı yöresel lokanta vardır (Erzurum, Trabzon, Gaziantep, Kayseri, İzmir, Bursa): masaya oturulur, menüden yemek seçilir. Horon meydanında birlikte horon tepilir, beş dakikada bir şov olur.
-Buzda yakındaki oyuncu ittirilebilir. En sağdaki ormanın derininde herkesin ortak gördüğü bir ayı uyanır. Altı kişilik gücü vardır ve zamanla iyileşir; şaha kalkıp saldırır (üstünden zıplanır), yakınındakileri ittirir, yoruldukça daha uzağa iter. Hep birlikte kartopu atılınca gider, 10 saniye dinlenip döner. Büyük top daha çok yorar.
+Buzda yakındaki oyuncu ittirilebilir. En sağdaki ormanın derininde herkesin ortak gördüğü bir ayı uyanır. Tek başına da yenilebilir ama güçlüdür: karşısındaki kişi sayısı arttıkça canı da artar, zamanla iyileşir; şaha kalkıp saldırır (üstünden zıplanır), yakınındakileri ittirir, yoruldukça daha uzağa iter. Hep birlikte kartopu atılınca gider, 10 saniye dinlenip döner. Büyük top daha çok yorar.
 Ev sahibi evini ışık, halı ve sobayla süsler.
 Gündüz ve gece Türkiye saatine göre değişir.
 
